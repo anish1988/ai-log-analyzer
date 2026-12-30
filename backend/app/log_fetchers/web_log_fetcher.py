@@ -603,31 +603,71 @@ def resolve_local_path(log_path: str) -> Path:
 
     print(f"LOCAL_LOG_ROOT : {host_root}")
 
-    #
     # No host mapping configured
-    #
     if not host_root:
-
         print("LOCAL_LOG_ROOT not configured.")
-
         return Path(log_path)
 
-    #
-    # Remove leading slash
-    #
-    relative_path = log_path.lstrip("/")
+    log_path = log_path.strip()
 
-    print(f"Relative Path : {relative_path}")
+    # ============================================================
+    # WINDOWS HOST PATH
+    # Example:
+    # C:\Development\Python\error.log
+    #
+    # Docker mapping:
+    # C:\  ->  /host_fs/
+    #
+    # Result:
+    # /host_fs/Development/Python/error.log
+    # ============================================================
 
-    container_path = Path(host_root) / relative_path
+    if len(log_path) >= 3 and log_path[1] == ":" and log_path[2] in ("\\", "/"):
+
+        drive = log_path[0].upper()
+        relative_path = log_path[3:].replace("\\", "/")
+
+        print(f"Detected Windows Path")
+        print(f"Windows Drive : {drive}:")
+        print(f"Relative Path : {relative_path}")
+
+        container_path = Path(host_root) / relative_path
+
+    # ============================================================
+    # LINUX / UNIX ABSOLUTE PATH
+    # Example:
+    # /var/log/httpd/error.log
+    #
+    # Result:
+    # /host_fs/var/log/httpd/error.log
+    # ============================================================
+
+    elif log_path.startswith("/"):
+
+        relative_path = log_path.lstrip("/")
+
+        print("Detected Linux/Unix Path")
+        print(f"Relative Path : {relative_path}")
+
+        container_path = Path(host_root) / relative_path
+
+    # ============================================================
+    # RELATIVE PATH
+    # ============================================================
+
+    else:
+
+        relative_path = log_path.replace("\\", "/")
+
+        print("Detected Relative Path")
+        print(f"Relative Path : {relative_path}")
+
+        container_path = Path(host_root) / relative_path
 
     print(f"Container Path : {container_path}")
-
-    print(f"Exists : {container_path.exists()}")
+    print(f"Exists        : {container_path.exists()}")
 
     return container_path
-
-
 
 
 def _shell_quote(value: str) -> str:
