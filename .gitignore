@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -217,7 +217,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-=======
+
 ##############################
 # OS
 ##############################
@@ -286,4 +286,7 @@ coverage/
 
 dist/
 build/
->>>>>>> feature/project-foundation
+
+# Frontend application source code
+!/frontend/lib/
+!/frontend/lib/**/
