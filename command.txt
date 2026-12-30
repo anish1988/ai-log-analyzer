@@ -54,3 +54,11 @@ command fo rrun teh migration
 docker exec -i ai-log-analyzer-postgres \
 psql -U postgres -d ai_log_analyzer \
 < backend/app/db/migrations/004_create_search_history.sql
+
+
+
+C:\Development\Python\error_log
+
+ docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d --build
+
+ docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
