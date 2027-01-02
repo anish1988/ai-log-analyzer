@@ -178,9 +178,13 @@ export default function AIAnalysisLauncher({
   // START ANALYSIS
   // ===========================================================================
 
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptText, setPromptText] = useState("");
+  const [promptPreview, setPromptPreview] = useState("");
+  const [previewBusy, setPreviewBusy] = useState(false);
   const startAnalysis =
     useCallback(
-      async () => {
+      async (chosenPrompt: string | null) => {
         // -----------------------------------------------------------------------
         // Prevent duplicate requests
         // -----------------------------------------------------------------------
@@ -288,7 +292,7 @@ export default function AIAnalysisLauncher({
               selectedErrors,
 
             custom_prompt:
-              customPrompt?.trim() || null,  
+              chosenPrompt?.trim() || null,
           };
 
           console.log(
@@ -599,7 +603,7 @@ export default function AIAnalysisLauncher({
       <button
         type="button"
         onClick={
-          startAnalysis
+          () => { setPromptText(customPrompt || ""); setPromptPreview(""); setPromptOpen(true); }
         }
         disabled={
           isAnalyzing ||
@@ -621,6 +625,27 @@ export default function AIAnalysisLauncher({
             : "Analyze with AI"}
       </button>
 
+      {promptOpen && <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+        <div className="w-full max-w-2xl max-h-[90vh] overflow-auto rounded-xl bg-white p-6 text-slate-900 space-y-4">
+          <h2 className="text-lg font-semibold">Use a custom AI prompt?</h2>
+          <div className="flex gap-3">
+            <button type="button" className="rounded border px-3 py-2" onClick={() => {setPromptOpen(false); void startAnalysis(null);}}>No — default analysis</button>
+            <button type="button" disabled={previewBusy} className="rounded border px-3 py-2" onClick={async () => {
+              setPreviewBusy(true);
+              try {
+                const types = [...new Set(selectedErrors.map(e => e.log_type))];
+                const previews = await Promise.all(types.map(async type => {
+                  const response = await fetch(`${API_BASE_URL}/api/ai/default-prompt?log_type=${encodeURIComponent(type)}`);
+                  if (!response.ok) throw new Error("Default prompt unavailable");
+                  const data = await response.json(); return `${type}\n\nSYSTEM PROMPT\n${data.system_prompt}\n\nDEFAULT USER PROMPT TEMPLATE\n${data.user_prompt_template}`;
+                })); setPromptPreview(previews.join("\n\n"));
+              } catch {setPromptPreview("Default prompt unavailable; please retry.");} finally {setPreviewBusy(false);}
+            }}>Yes — customize</button>
+          </div>
+          {promptPreview && <><label className="block text-sm">Default system and user prompt template (read-only; runtime values are placeholders)</label><textarea readOnly value={promptPreview} rows={8} className="w-full rounded border p-2 text-sm"/><label className="block text-sm">Additional instructions</label><textarea value={promptText} onChange={e => setPromptText(e.target.value)} maxLength={5000} rows={4} className="w-full rounded border p-2"/><div className="text-xs">{promptText.length}/5000</div><button type="button" disabled={!promptText.trim() || previewBusy || promptPreview.startsWith("Default prompt unavailable")} className="rounded bg-indigo-600 px-3 py-2 text-white disabled:opacity-50" onClick={() => {setPromptOpen(false); void startAnalysis(promptText);}}>Start analysis</button></>}
+          <button type="button" className="ml-3 rounded border px-3 py-2" onClick={() => setPromptOpen(false)}>Cancel</button>
+        </div>
+      </div>}
       {/* ====================================================================== */}
       {/* AI ANALYSIS PROGRESS MODAL                                             */}
       {/* ====================================================================== */}

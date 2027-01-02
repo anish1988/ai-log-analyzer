@@ -163,6 +163,7 @@ export default function AnalysisHistoryPage() {
                   <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Log Type
                   </th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Prompt Type</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Errors
                   </th>
@@ -200,6 +201,7 @@ export default function AnalysisHistoryPage() {
                     <td className="px-5 py-4 text-sm text-slate-700">
                       {run.log_type ?? "—"}
                     </td>
+                    <td className="px-5 py-4 text-sm text-slate-700">{run.custom_prompt?.trim() ? "Custom" : "Default"}</td>
 
                     <td className="px-5 py-4 text-sm font-medium text-slate-700">
                       {run.total_errors}

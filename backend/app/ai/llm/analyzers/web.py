@@ -288,19 +288,7 @@ Do not return explanatory text outside the structured response.
                 ),
             )
         )
-        if custom_prompt:
-            user_prompt += (
-                "\n\n"
-                "============================================================\n"
-                "ADDITIONAL USER ANALYSIS REQUEST\n"
-                "============================================================\n\n"
-                "The user has requested additional focus for this analysis:\n\n"
-                f"{custom_prompt}\n\n"
-                "Use this request to refine the analysis where relevant.\n"
-                "Do not ignore the supplied evidence.\n"
-                "Do not invent information.\n"
-                "The existing evidence rules and required response schema remain mandatory."
-            )
+        user_prompt = PromptBuilder.append_custom_prompt(user_prompt, custom_prompt)
 
         result = await self.llm_service.analyze_structured(
             system_prompt=self.get_system_prompt(),
