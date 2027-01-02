@@ -24,6 +24,13 @@ from typing import Any
 
 
 class PromptBuilder:
+    @staticmethod
+    def append_custom_prompt(user_prompt: str, custom_prompt: str | None) -> str:
+        if not custom_prompt:
+            return user_prompt
+        return user_prompt + ("\n\nADDITIONAL USER ANALYSIS REQUEST\n" + custom_prompt
+            + "\nUse only relevant instructions; evidence rules and response schema remain mandatory.")
+
 
     @staticmethod
     def build_user_prompt(

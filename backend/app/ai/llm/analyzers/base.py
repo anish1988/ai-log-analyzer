@@ -24,6 +24,7 @@ class BaseLogAnalyzer(ABC):
         *,
         error: dict[str, Any],
         historical_context: dict[str, Any] | None = None,
+        custom_prompt: str | None = None,
     ) -> dict[str, Any]:
         """
         Analyze one error.

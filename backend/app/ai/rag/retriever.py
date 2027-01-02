@@ -173,7 +173,7 @@ class RAGRetriever:
                 # telephony + asterisk
                 # ----------------------------------------------------------------
 
-                conditions: list[str] = []
+                conditions: list[str] = ["prompt_type = 'default'"]
 
                 query_embedding = Vector(embedding)
 

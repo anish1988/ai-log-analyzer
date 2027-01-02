@@ -53,6 +53,7 @@ Return ONLY valid JSON.
         *,
         error: dict[str, Any],
         historical_context: dict[str, Any] | None = None,
+        custom_prompt: str | None = None,
     ) -> dict[str, Any]:
 
         user_prompt = (
@@ -72,6 +73,7 @@ Return ONLY valid JSON.
             )
         )
 
+        user_prompt = PromptBuilder.append_custom_prompt(user_prompt, custom_prompt)
         response = await self.llm_service.analyze(
             system_prompt=self.get_system_prompt(),
 

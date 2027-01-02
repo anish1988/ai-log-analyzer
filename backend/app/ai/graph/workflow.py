@@ -34,6 +34,10 @@ The workflow supports:
 """
 
 from typing import Literal
+from dataclasses import asdict
+from app.ai.rag.custom_prompt_service import CustomPromptService
+from app.ai.rag.custom_retrieval import contract_hash, evidence_hash, find_custom
+from app.ai.rag.decision_engine import RAGDecisionResult
 from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
@@ -119,6 +123,13 @@ async def initialize_analysis(
         f"{len(selected_errors)}"
     )
 
+    context = None
+    if state.get("custom_prompt") and is_rag_enabled():
+        if not state.get("owner_user_id"):
+            raise ValueError("Custom RAG requires an owner")
+        prepared = await CustomPromptService().prepare_custom_prompt(state["custom_prompt"])
+        context = asdict(prepared) if prepared else None
+
     event = await report_progress(
         state,
         task_id=ProgressTasks.INITIALIZE,
@@ -133,6 +144,7 @@ async def initialize_analysis(
             str(uuid4()),
         ),
 
+        "custom_context": context,
         "current_error_index": 0,
 
         "current_error": None,
@@ -675,9 +687,17 @@ async def decide_rag(
 
     print("=" * 100)
 
-    decision = rag_decision_engine.decide(
-        matches
-    )
+    decision = rag_decision_engine.decide(matches)
+    contract = None
+    context = state.get("custom_context")
+    if context:
+        contract = contract_hash(state["current_error"]["log_type"])
+        custom_match = await find_custom(rag_retriever, state, context, contract)
+        if custom_match:
+            decision = RAGDecisionResult(RAGDecision.REUSE, custom_match, custom_match["similarity"], "Compatible custom knowledge", "high")
+        elif decision.decision == RAGDecision.REUSE:
+            decision = RAGDecisionResult(RAGDecision.REVIEW, decision.match, decision.similarity, "Custom analysis required", decision.confidence)
+
 
     event = await report_progress(
         state,
@@ -703,6 +723,7 @@ async def decide_rag(
     )
 
     return {
+        "custom_contract_hash": contract,
         "rag_match_found": (
             decision.match is not None
         ),
@@ -983,6 +1004,9 @@ async def reuse_rag_solution(
         "error": None,
     }
 
+    if match.get("custom_match"):
+        result = {**match, **result, **{k: match[k] for k in ("error_summary", "root_cause_evidence", "source_code_analysis", "source_file", "source_line_number", "missing_information") if k in match}}
+
     final_results = list(
         state.get(
             "final_results",
@@ -1201,11 +1225,16 @@ async def store_llm_knowledge(
         f"{len(embedding)}"
     )
 
+    custom_fields = None
+    context = state.get("custom_context")
+    if context:
+        custom_fields = {**context, "default_prompt_hash": state["custom_contract_hash"], "owner_user_id": state["owner_user_id"], "parent_knowledge_id": (state.get("rag_selected_match") or {}).get("knowledge_id"), "metadata": {"embedding_provider": context["embedding_provider"], "embedding_model": context["embedding_model"], "evidence_hash": evidence_hash(current_error), "custom_result": current_ai_result}}
     knowledge_id = await knowledge_store.store_knowledge(
         error=current_error,
         embedding=embedding,
         embedding_text=embedding_text,
         analysis=current_ai_result,
+        custom_fields=custom_fields,
     )
 
     print(
@@ -1328,6 +1357,9 @@ async def move_to_next_error(
         "rag_confidence": "",
 
         "rag_reuse_solution": False,
+        "rag_decision": None,
+        "rag_result": None,
+        "current_ai_result": None,
 
         "current_task": (
             "Moving to next selected error"
@@ -1475,7 +1507,7 @@ def route_after_llm(
         print("Moving to next error.")
         print("=" * 100)
 
-        return "continue_without_rag"
+        return route_after_result(state)
 
     return "store_knowledge"
 
@@ -1660,7 +1692,8 @@ def build_ai_analysis_graph():
         route_after_llm,
         {
             "store_knowledge": "store_llm_knowledge",
-            "continue_without_rag": "move_to_next_error",
+            "next_error": "move_to_next_error",
+            "finalize": "finalize_analysis",
         },
     )
 

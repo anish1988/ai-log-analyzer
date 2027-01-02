@@ -283,6 +283,12 @@ export default function AnalysisRunDetailPage({
             </div>
           </section>
 
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-sm font-semibold text-slate-900">Prompt configuration</h2>
+            <p className="mt-2 text-sm text-slate-700">{run.custom_prompt?.trim() ? "Custom analysis" : "Default analysis"}</p>
+            {run.custom_prompt?.trim() && <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{run.custom_prompt}</pre>}
+          </section>
+
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div className="flex items-center gap-3">
@@ -406,15 +412,10 @@ export default function AnalysisRunDetailPage({
                         </td>
 
                         <td className="whitespace-nowrap px-5 py-4">
-                            {result.rag_match ? (
-                                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                                Match
-                                </span>
-                            ) : (
-                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                                No Match
-                                </span>
-                            )}
+                            <div className="text-sm font-medium text-slate-700">{result.source === "rag" ? "RAG reuse" : result.source === "llm" ? "LLM analysis" : (result.source ?? "Unknown")}</div>
+                            <div className="text-xs text-slate-500">{result.rag_match ? "Historical match" : "No match"}</div>
+                            {result.rag_similarity != null && <div className="text-xs text-slate-500">Error similarity: {(result.rag_similarity * 100).toFixed(2)}%</div>}
+                            {result.rag_knowledge_id != null && <div className="text-xs text-slate-500">Knowledge ID: {result.rag_knowledge_id}</div>}
                             </td>
 
                             <td className="whitespace-nowrap px-5 py-4">

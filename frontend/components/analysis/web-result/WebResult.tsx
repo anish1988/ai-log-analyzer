@@ -157,11 +157,6 @@ export default function WebResult({
     );
   };
 
-  const [
-    customPrompt,
-    setCustomPrompt,
-  ] = useState("");
-
   // ===========================================================================
   // CLEAR SELECTION
   // ===========================================================================
@@ -387,57 +382,6 @@ export default function WebResult({
         "
       >
         {/* -------------------------------------------------------------------
-            CUSTOM PROMPT
-        -------------------------------------------------------------------- */}
-
-        <div className="space-y-2">
-          <label
-            htmlFor="custom-ai-prompt"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Additional instructions for AI analysis
-            <span className="ml-1 font-normal text-slate-500">
-              (optional)
-            </span>
-          </label>
-
-          <textarea
-            id="custom-ai-prompt"
-            name="custom-ai-prompt"
-            value={customPrompt}
-            onChange={(event) =>
-              setCustomPrompt(event.target.value)
-            }
-            maxLength={5000}
-            rows={4}
-            placeholder="Example: Focus on identifying the root cause and explain which log evidence supports your conclusion."
-            aria-label="Additional instructions for AI analysis"
-            className="
-              w-full
-              resize-y
-              rounded-lg
-              border
-              border-slate-300
-              bg-white
-              px-3
-              py-2
-              text-sm
-              text-slate-900
-              shadow-sm
-              outline-none
-              placeholder:text-slate-400
-              focus:border-slate-400
-              focus:ring-2
-              focus:ring-slate-200
-            "
-          />
-
-          <div className="text-right text-xs text-slate-500">
-            {customPrompt.length} / 5000 characters
-          </div>
-        </div>
-
-        {/* -------------------------------------------------------------------
             BACK + SELECTION + AI ACTION
         -------------------------------------------------------------------- */}
 
@@ -510,7 +454,6 @@ export default function WebResult({
               selectedErrors={
                 selectedErrorsForAI
               }
-              customPrompt={customPrompt}
               onStarted={() => {
                 console.log(
                   "====================================",

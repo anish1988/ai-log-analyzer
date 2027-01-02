@@ -24,6 +24,7 @@ the same analyzer interface used by WebLogAnalyzer.
 """
 
 from typing import Any
+from app.ai.llm.prompt_builder import PromptBuilder
 
 from app.ai.llm.llm_service import LLMService
 from app.ai.llm.schemas.analysis import (
@@ -270,11 +271,15 @@ provided response schema.
     # ANALYZE
     # =========================================================================
 
+    def get_system_prompt(self) -> str:
+        return self.SYSTEM_PROMPT
+
     async def analyze(
         self,
         *,
         error: dict[str, Any],
         historical_context: dict[str, Any] | None = None,
+        custom_prompt: str | None = None,
     ) -> TelephonyAIAnalysisResponse:
 
         print("=" * 100)
@@ -502,6 +507,7 @@ and explain that source-code verification is required.
         #
         # =========================================================================
 
+        user_prompt = PromptBuilder.append_custom_prompt(user_prompt, custom_prompt)
         result = await self.llm_service.analyze_structured(
             system_prompt=self.SYSTEM_PROMPT,
             user_prompt=user_prompt,

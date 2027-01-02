@@ -81,6 +81,7 @@ class KnowledgeStore:
         embedding: list[float],
         embedding_text: str,
         analysis: AIAnalysisResult | None = None,
+        custom_fields: dict | None = None,
     ) -> int:
         """
         Store one analyzed error in the RAG knowledge base.
@@ -122,6 +123,11 @@ class KnowledgeStore:
             ),
         }
 
+        custom_fields = dict(custom_fields or {})
+        if custom_fields:
+            from pgvector.psycopg import Vector
+            custom_fields["custom_prompt_embedding"] = Vector(custom_fields["custom_prompt_embedding"])
+        metadata.update(custom_fields.get("metadata", {}))
         print("=" * 100)
         print("RAG KNOWLEDGE STORE")
         print("=" * 100)
@@ -170,7 +176,8 @@ class KnowledgeStore:
                         verification_notes,
                         embedding_text,
                         embedding,
-                        metadata
+                        metadata, prompt_type, custom_prompt, custom_prompt_hash,
+                        custom_prompt_embedding, default_prompt_hash, parent_knowledge_id, owner_user_id
                     )
                     VALUES (
                         %(tier)s,
@@ -196,11 +203,14 @@ class KnowledgeStore:
                         %(verification_notes)s,
                         %(embedding_text)s,
                         %(embedding)s,
-                        %(metadata)s
+                        %(metadata)s, %(prompt_type)s, %(custom_prompt)s, %(custom_prompt_hash)s,
+                        %(custom_prompt_embedding)s, %(default_prompt_hash)s, %(parent_knowledge_id)s, %(owner_user_id)s
                     )
                     RETURNING id
                     """,
                     {
+                        **{key: custom_fields.get(key) for key in ("custom_prompt", "custom_prompt_hash", "custom_prompt_embedding", "default_prompt_hash", "parent_knowledge_id", "owner_user_id")},
+                        "prompt_type": "custom" if custom_fields else "default",
                         "tier": error.get(
                             "tier",
                             "",

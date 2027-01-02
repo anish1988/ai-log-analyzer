@@ -85,7 +85,7 @@ async def run_llm_analysis(
     # REUSE should never reach this node.
     # -------------------------------------------------------------------------
 
-    if rag_decision == "REUSE":
+    if rag_decision == "reuse":
 
         print(
             "RAG decision is REUSE."
@@ -117,9 +117,7 @@ async def run_llm_analysis(
         "Historical RAG Context:"
     )
 
-    print(
-        historical_context
-    )
+    print("Historical context available:", bool(historical_context))
 
     # -------------------------------------------------------------------------
     # Select analyzer
@@ -146,7 +144,7 @@ async def run_llm_analysis(
         error=current_error,
         historical_context=(
             historical_context
-            if rag_decision == "REVIEW"
+            if rag_decision == "review"
             else None
         ),
         custom_prompt=custom_prompt,

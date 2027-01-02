@@ -229,6 +229,9 @@ class AIAnalysisState(TypedDict, total=False):
     selected_errors: list[SelectedError]
 
     custom_prompt: str | None
+    custom_context: dict | None
+    custom_contract_hash: str | None
+    owner_user_id: str | None
 
 
     # =========================================================================

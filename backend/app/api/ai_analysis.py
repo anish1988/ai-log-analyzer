@@ -310,6 +310,7 @@ async def analyze_errors(
             "selected_errors": selected_errors,
 
             "custom_prompt": custom_prompt,
+            "owner_user_id": DEVELOPMENT_USER_ID,
 
             "current_error_index": 0,
 
@@ -739,7 +740,7 @@ async def verify_knowledge(
                         resolution_status = %(resolution_status)s,
                         verification_notes = %(verification_notes)s,
                         updated_at = NOW()
-                    WHERE id = %(knowledge_id)s
+                    WHERE id = %(knowledge_id)s AND (prompt_type = 'default' OR owner_user_id = %(owner_user_id)s)
                     RETURNING
                         id,
                         verified,
@@ -749,6 +750,7 @@ async def verify_knowledge(
                     """,
                     {
                         "knowledge_id": knowledge_id,
+                        "owner_user_id": DEVELOPMENT_USER_ID,
 
                         "verified": request.verified,
 
@@ -1016,3 +1018,17 @@ async def create_jira_ticket(
                 f"{str(exc)}"
             ),
         ) from exc
+
+@router.get("/default-prompt")
+async def default_prompt(log_type: str):
+    from app.ai.llm.analyzers import AnalyzerFactory
+    try:
+        analyzer = AnalyzerFactory.get_analyzer(log_type=log_type, llm_service=None)
+        from app.ai.llm.prompt_preview import build_default_user_preview
+        return {
+            "log_type": log_type,
+            "system_prompt": analyzer.get_system_prompt(),
+            "user_prompt_template": build_default_user_preview(analyzer, log_type),
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
